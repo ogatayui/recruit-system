@@ -183,9 +183,9 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <div class="dashboard">
   <div class="sc"><div class="l">母集団</div><div class="n" id="st-total">-</div></div>
-  <div class="sc o"><div class="l">面談数</div><div class="n" id="st-interview">-</div></div>
   <div class="sc g"><div class="l">契約数</div><div class="n" id="st-contract">-</div></div>
-  <div class="sc p"><div class="l">座学突破</div><div class="n" id="st-training">-</div></div>
+  <div class="sc o"><div class="l">研修中</div><div class="n" id="st-training">-</div></div>
+  <div class="sc p"><div class="l">試用期間</div><div class="n" id="st-trial">-</div></div>
   <div class="sc r"><div class="l">デビュー済み</div><div class="n" id="st-debut">-</div></div>
 </div>
 
@@ -607,25 +607,24 @@ function buildMonthSel() {
 }
 
 function renderDashboard(docs) {
-  let total, interview, contract, training, debut;
+  let total, contract, debut;
   if (dashMode === "all") {
     total    = docs.filter(d => d.screeningAt).length;
-    interview= docs.filter(d => d.interviewAt).length;
     contract = docs.filter(d => d.hiredAt).length;
-    training = docs.filter(d => d.trainingStartAt).length;
     debut    = docs.filter(d => d.debutAt).length;
   } else {
     const m = selectedMonth;
     total    = docs.filter(d => getMonth(d.screeningAt)     === m).length;
-    interview= docs.filter(d => getMonth(d.interviewAt)     === m).length;
     contract = docs.filter(d => getMonth(d.hiredAt)         === m).length;
-    training = docs.filter(d => getMonth(d.trainingStartAt) === m).length;
     debut    = docs.filter(d => getMonth(d.debutAt)         === m).length;
   }
+  // 研修中・試用期間は「今その段階にいる人数」（全体／月別で変わらない）
+  const training = docs.filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && d.status !== "trial" && d.status !== "dropout").length;
+  const trial    = docs.filter(d => d.status === "trial").length;
   document.getElementById("st-total").textContent     = total;
-  document.getElementById("st-interview").textContent = interview;
   document.getElementById("st-contract").textContent  = contract;
   document.getElementById("st-training").textContent  = training;
+  document.getElementById("st-trial").textContent     = trial;
   document.getElementById("st-debut").textContent     = debut;
 }
 
