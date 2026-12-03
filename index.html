@@ -154,6 +154,59 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 .month-sel { background: #f6f8fa; border: 1px solid #d0d7de; color: #24292f; padding: 4px 8px; border-radius: 6px; font-size: 12px; cursor: pointer; }
 .empty { text-align: center; padding: 40px 0; color: #8c959f; font-size: 13px; }
 .loading { text-align: center; padding: 36px 0; color: #8c959f; font-size: 13px; }
+
+/* ══ テーマ：ベージュ × ピンク（2026-12-03 小野さん）══════════════════════════ */
+:root {
+  --bg: #f8f2ea; --surface: #fffcf8; --beige: #f1e7da; --line: #e8dccd; --line2: #f0e6da;
+  --text: #4b3f38; --muted: #9a887b; --pink: #d97a98; --pink-d: #c25e80; --pink-s: #fbe8ee;
+}
+body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; letter-spacing: .02em; }
+#top-fixed { background: var(--bg); box-shadow: 0 4px 14px rgba(150,110,90,.08); }
+.header { background: linear-gradient(90deg, #fffaf5, #fdeef2); border-bottom: 1px solid var(--line); padding: 13px 24px; }
+.header h1 { font-size: 16px; font-weight: 700; color: var(--pink-d); letter-spacing: .06em; }
+.hbtn { background: var(--surface); border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 6px 14px; transition: .15s; }
+.hbtn:hover { background: var(--pink-s); border-color: var(--pink); color: var(--pink-d); }
+.header-btns .hbtn:first-child { background: var(--pink) !important; border-color: var(--pink) !important; color: #fff !important; box-shadow: 0 2px 8px rgba(217,122,152,.35); }
+.header-btns .hbtn:first-child:hover { background: var(--pink-d) !important; }
+.dashboard { gap: 12px; padding: 10px 24px 14px; }
+.sc { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(150,110,90,.06); }
+.sc .l { color: var(--muted); font-size: 11px; letter-spacing: .05em; }
+.sc .n { font-size: 24px; color: #b08968; }
+.sc.g .n { color: #8aa77a; } .sc.o .n { color: #d39b5b; } .sc.p .n { color: #a98bc9; } .sc.r .n { color: var(--pink-d); }
+.tabs { background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 20px; gap: 4px; }
+.tab-btn { color: var(--muted); padding: 11px 16px; border-bottom-width: 3px; border-radius: 10px 10px 0 0; transition: .15s; }
+.tab-btn:hover:not(.active) { color: var(--text); background: #fdf5ef; }
+.tab-btn.active { color: var(--pink-d); border-bottom-color: var(--pink); background: var(--pink-s); font-weight: 700; }
+.vbtn { background: var(--surface); border-color: var(--line); color: var(--muted); }
+.vbtn:first-child { border-radius: 999px 0 0 999px; } .vbtn:last-child { border-radius: 0 999px 999px 0; }
+.vbtn.active { background: var(--pink); border-color: var(--pink); color: #fff; }
+.month-sel { background: var(--surface); border-color: var(--line); color: var(--text); border-radius: 999px; padding: 4px 10px; }
+.tw { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px rgba(150,110,90,.05); }
+.pt th { background: var(--beige); color: #8a7464; border-bottom: 1px solid var(--line); }
+.pt td { border-bottom: 1px solid var(--line2); }
+.pt tr:hover td { background: #fff5f7; }
+.nc { color: var(--text); }
+.ni, .sname-input { background: #fffaf5; border-color: var(--line); color: var(--text); border-radius: 8px; }
+.ni:focus { border-color: var(--pink); }
+.btn { border-radius: 999px; }
+.btn-b, .btn-g { background: var(--pink); } .btn-b:hover, .btn-g:hover { background: var(--pink-d); }
+.btn-x { background: var(--surface); border-color: var(--line); color: var(--text); }
+.act-btn { background: var(--surface); border-radius: 999px; border-color: var(--line); }
+#gdd { background: var(--surface); border-color: var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(150,110,90,.18); }
+.gdd-item:hover { background: var(--pink-s); }
+.modal { background: var(--surface); border-color: var(--line); border-radius: 18px; }
+.modal h2 { color: var(--pink-d); border-bottom-color: var(--line); }
+.modal-ov { background: rgba(75,63,56,.35); }
+.mgr-tab { background: var(--surface); border-color: var(--line); color: var(--muted); }
+.mgr-tab:first-child { border-left-color: var(--line); }
+.mgr-tab.active { background: var(--pink); border-color: var(--pink); color: #fff; }
+.rej-filter-btn { background: var(--surface); border-color: var(--line); color: var(--muted); }
+.rej-filter-btn.active { background: var(--pink); border-color: var(--pink); color: #fff; }
+.sort-btn.active { color: var(--pink-d); }
+.empty, .loading { color: var(--muted); }
+.out-h { color: var(--text); }
+[style*="color:#0969da"] { color: var(--pink-d) !important; }
+::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: #e6d6c8; border-radius: 999px; border: 2px solid var(--bg); }
 </style>
 </head>
 <body>
@@ -163,7 +216,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <div id="top-fixed">
 <div class="header">
-  <h1>🏢 CX採用管理</h1>
+  <h1>🌷 CX採用管理</h1>
   <div class="header-btns">
     <button class="hbtn" onclick="openAddCandidate()" style="background:#2da44e;color:#fff;border-color:#2da44e">+ 新規追加</button>
     <button class="hbtn" onclick="openStatusMgr()">⚙ ステータス管理</button>
