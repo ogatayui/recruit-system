@@ -265,7 +265,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
   <!-- デビュー済み -->
   <div id="tab-dbt" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openOralTest()" style="cursor:pointer;color:#0969da">オンライン研修・口頭テスト</span></th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>デビュー日</th><th>メモ</th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>デビュー日</th><th>メモ</th></tr></thead>
       <tbody id="dbt-body"></tbody>
     </table></div>
     <div class="empty" id="dbt-empty" style="display:none">デビュー済みの方はいません</div>
@@ -379,13 +379,12 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <!-- 管理設定モーダル -->
 <div class="modal-ov" id="status-modal" onclick="closeMod('status-modal',event)">
-  <div class="modal" style="max-width:520px">
+  <div class="modal" style="max-width:620px">
     <h2>⚙ ステータス管理</h2>
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
-      <button class="mgr-tab" id="mgr-tab-test"    onclick="switchMgrTab('test')">オンライン研修・口頭テスト</button>
-      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト</button>
-      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断</button>
+      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修管理）</button>
+      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間）</button>
     </div>
     <div id="mgr-content"></div>
     <div class="mf"><button class="btn btn-x" onclick="document.getElementById('status-modal').classList.remove('show')">閉じる</button></div>
@@ -519,11 +518,18 @@ async function loadData() {
           STATUS_LIST.splice(rejIdx >= 0 ? rejIdx : STATUS_LIST.length, 0,
             { value: "dropout", label: "離脱", bg: "#fff1e0", color: "#953800", tabs: [] });
         }
-        // trial（試用期間）も新規追加なので Firebase になければ補完
+        // trial（試用期間）・debuted（デビュー済み）が Firebase になければ、離脱系の前に補完
+        const outIdx = () => {
+          const i = STATUS_LIST.findIndex(s => s.value === "dropout" || s.value === "rejected" || (s.tabs || []).includes("dropout"));
+          return i >= 0 ? i : STATUS_LIST.length;
+        };
         if (!STATUS_LIST.find(s => s.value === "trial")) {
-          const dbtIdx = STATUS_LIST.findIndex(s => s.value === "debuted");
-          STATUS_LIST.splice(dbtIdx >= 0 ? dbtIdx + 1 : 0, 0,
+          STATUS_LIST.splice(outIdx(), 0,
             { value: "trial", label: "試用期間", bg: "#fbefff", color: "#8250df", tabs: [] });
+        }
+        if (!STATUS_LIST.find(s => s.value === "debuted")) {
+          STATUS_LIST.splice(outIdx(), 0,
+            { value: "debuted", label: "デビュー済み", bg: "#d1fae5", color: "#065f46", tabs: [] });
         }
         // tabs プロパティが欠けているエントリにデフォルトを補完
         const TABS_DEFAULTS = {
@@ -998,7 +1004,6 @@ function renderDebuted(docs) {
     tr.innerHTML = `
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
       <td>${makeBadgeSel(d._id, "status",           d.status)}</td>
-      <td>${makeBadgeSel(d._id, "trainingTest",     d.trainingTest)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.debutAt||"-")}</span></td>
       <td><input class="ni" type="text" value="${esc(d.notes||"")}" placeholder="メモ..."
@@ -1150,7 +1155,7 @@ async function saveMilestones() {
 // ── 管理設定モーダル ─────────────────────────────────────────────────
 function openStatusMgr() {
   currentMgrTab = "status";
-  ["status","test","rp","debut"].forEach(t =>
+  ["status","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === "status")
   );
   renderMgrContent();
@@ -1159,7 +1164,7 @@ function openStatusMgr() {
 
 function switchMgrTab(tab) {
   currentMgrTab = tab;
-  ["status","test","rp","debut"].forEach(t =>
+  ["status","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === tab)
   );
   renderMgrContent();
@@ -1172,15 +1177,16 @@ function renderMgrContent() {
     let rows = STATUS_LIST.map((s, i) => {
       const tabs = s.tabs || [];
       const isFixed = FIXED.includes(s.value);
-      const tabChks = isFixed ? `<span style="font-size:10px;color:#b0b8c1">自動振り分け</span>` : `
+      const FIXED_DEST = { trial: "試用期間タブ", debuted: "デビュー済みタブ", dropout: "離脱・見送りタブ", rejected: "離脱・見送りタブ", screened: "自動振り分け" };
+      const tabChks = isFixed ? `<span style="font-size:10px;color:#b0b8c1">${FIXED_DEST[s.value] || "自動振り分け"}</span>` : `
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('recruit')?'checked':''} onchange="toggleStatusTab(${i},'recruit',this.checked)"> 採用
+          <input type="checkbox" ${tabs.includes('recruit')?'checked':''} onchange="toggleStatusTab(${i},'recruit',this.checked)"> 採用管理
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修
+          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修管理
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('dropout')?'checked':''} onchange="toggleStatusTab(${i},'dropout',this.checked)"> 離脱
+          <input type="checkbox" ${tabs.includes('dropout')?'checked':''} onchange="toggleStatusTab(${i},'dropout',this.checked)"> 離脱・見送り
         </label>`;
       const colorPicker = `<div id="cpa-${i}" style="display:none;padding:8px 12px 10px 30px;background:#f0f6ff;border-radius:0 0 6px 6px;margin:-2px 0 4px;border:1px solid #d0d7de;border-top:none">
         <div style="font-size:10px;color:#57606a;margin-bottom:5px">色を選択：</div>
@@ -1214,7 +1220,6 @@ function renderMgrContent() {
     renderNewColorOpts();
   } else {
     const tabMap = {
-      test:   { label: "オンライン研修・口頭テスト", key: "trainingTest" },
       rp:     { label: "ロープレテスト",             key: "trainingRoleplay" },
       debut:  { label: "稼働判断",                   key: "debutStatus" },
     };
@@ -1242,8 +1247,8 @@ function renderMgrContent() {
         </div>
       </div>
       <div class="mgr-add">
-        <div style="font-size:12px;font-weight:600;margin-bottom:8px">新しいステータスを追加</div>
-        <input id="new-opt-val" placeholder="ステータス名" style="border:1px solid #d0d7de;border-radius:5px;padding:5px 8px;font-size:12px;width:100%;margin-bottom:8px">
+        <div style="font-size:12px;font-weight:600;margin-bottom:8px">新しい選択肢を追加</div>
+        <input id="new-opt-val" placeholder="選択肢の名前" style="border:1px solid #d0d7de;border-radius:5px;padding:5px 8px;font-size:12px;width:100%;margin-bottom:8px">
         <div style="font-size:11px;color:#57606a;margin-bottom:4px">背景色：</div>
         <div class="color-opts" id="new-field-color-opts"></div>
         <button class="btn btn-g btn-sm" style="margin-top:8px" onclick="addFieldOpt('${key}')">追加</button>
