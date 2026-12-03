@@ -244,7 +244,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
 
 <div class="tabs">
   <button class="tab-btn"        id="tb-hire"    onclick="showTab('hire')" style="display:none">採用管理<span id="sc-badge"></span></button>
-  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">📚 研修状況</button>
+  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">📚 研修生</button>
   <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">🌱 試用期間中</button>
   <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">🌸 デビュー（本稼働中）<span id="dbt-badge"></span></button>
   <button class="tab-btn"        id="tb-out"     onclick="showTab('out')">🍂 離脱・見送り</button>
@@ -348,7 +348,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
       <input id="add-screeningAt" type="date" style="border:1px solid #d0d7de;border-radius:5px;padding:4px 8px;font-size:12px;width:100%;box-sizing:border-box">
     </div>
     <div class="mf" style="flex-direction:column;gap:8px;align-items:stretch">
-      <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修状況へ）</button>
+      <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修生へ）</button>
       <button class="btn btn-x" onclick="document.getElementById('add-modal').classList.remove('show')" style="text-align:center">キャンセル</button>
     </div>
   </div>
@@ -435,7 +435,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
     <h2>⚙ ステータス管理</h2>
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
-      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修状況）</button>
+      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修生）</button>
       <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間中・デビュー）</button>
     </div>
     <div id="mgr-content"></div>
@@ -662,7 +662,7 @@ function onMonthChange() {
 function buildMonthSel() {
   const months = new Set();
   allDocs.forEach(d => {
-    ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt"].forEach(k => {
+    ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
       const m = getMonth(d[k]);
       if (m) months.add(m);
     });
@@ -673,16 +673,22 @@ function buildMonthSel() {
   sel.innerHTML = sorted.map(m => `<option value="${m}"${m===selectedMonth?" selected":""}>${m}</option>`).join("");
 }
 
+// 進行状況が「ContractS済」か（ステータス管理で作った custom の値なので、名前で見る）
+function isContractSDone(value) {
+  const s = STATUS_LIST.find(x => x.value === value);
+  return !!s && String(s.label).replace(/\s/g, "") === "ContractS済";
+}
+
 function renderDashboard(docs) {
   let total, contract, debut;
   if (dashMode === "all") {
     total    = docs.filter(d => d.screeningAt).length;
-    contract = docs.filter(d => d.hiredAt).length;
+    contract = docs.filter(d => d.contractSDoneAt).length;
     debut    = docs.filter(d => d.debutAt).length;
   } else {
     const m = selectedMonth;
     total    = docs.filter(d => getMonth(d.screeningAt)     === m).length;
-    contract = docs.filter(d => getMonth(d.hiredAt)         === m).length;
+    contract = docs.filter(d => getMonth(d.contractSDoneAt) === m).length;
     debut    = docs.filter(d => getMonth(d.debutAt)         === m).length;
   }
   // 研修中・試用期間は「今その段階にいる人数」（全体／月別で変わらない）
@@ -698,7 +704,7 @@ function renderDashboard(docs) {
 function showTrend() {
   const months = new Set();
   allDocs.forEach(d => {
-    ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt"].forEach(k => {
+    ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
       const m = getMonth(d[k]); if (m) months.add(m);
     });
   });
@@ -706,7 +712,7 @@ function showTrend() {
   const rows = sorted.map(m => {
     const t = allDocs.filter(d => getMonth(d.screeningAt)     === m).length;
     const i = allDocs.filter(d => getMonth(d.interviewAt)     === m).length;
-    const c = allDocs.filter(d => getMonth(d.hiredAt)         === m).length;
+    const c = allDocs.filter(d => getMonth(d.contractSDoneAt) === m).length;
     const tr= allDocs.filter(d => getMonth(d.trainingStartAt) === m).length;
     const db= allDocs.filter(d => getMonth(d.debutAt)         === m).length;
     return `<tr style="border-bottom:1px solid #eaeef2">
@@ -1157,6 +1163,7 @@ function openMilestoneModal(docId) {
     { key: "screeningAt",     label: "応募日" },
     { key: "interviewAt",     label: "面談日" },
     { key: "hiredAt",         label: "採用日" },
+    { key: "contractSDoneAt", label: "ContractS済の日（契約数）" },
     { key: "trainingStartAt", label: "座学突破日" },
     { key: "debutAt",         label: "デビュー日" },
   ];
@@ -1200,7 +1207,7 @@ async function saveMilestones() {
     : routeSel;
 
   const firestoreUpdates = { ...base };
-  ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt"].forEach(k => {
+  ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
     const v = document.getElementById("ms-" + k).value;
     firestoreUpdates[k] = v || firebase.firestore.FieldValue.delete();
   });
@@ -1210,7 +1217,7 @@ async function saveMilestones() {
     const doc = allDocs.find(d => d._id === milestoneDocId);
     if (doc) {
       Object.assign(doc, base);
-      ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt"].forEach(k => {
+      ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
         const v = document.getElementById("ms-" + k).value;
         if (v) doc[k] = v; else delete doc[k];
       });
@@ -1251,7 +1258,7 @@ function renderMgrContent() {
           <input type="checkbox" ${tabs.includes('recruit')?'checked':''} onchange="toggleStatusTab(${i},'recruit',this.checked)"> 採用管理
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修状況
+          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修生
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('trial')?'checked':''} onchange="toggleStatusTab(${i},'trial',this.checked)"> 試用期間中
@@ -1597,7 +1604,7 @@ function openRestoreDD(e, docId) {
   e.stopPropagation();
   const gdd = document.getElementById("gdd");
   gdd.innerHTML = `
-    <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','train')">研修状況へ</div>`;
+    <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','train')">研修生へ</div>`;
   positionGDD(e.currentTarget.getBoundingClientRect());
 }
 
@@ -1672,6 +1679,9 @@ async function updateField(docId, field, value) {
       updates.debutAt = today();
     if (value === "trial" && doc && !doc.trialAt)
       updates.trialAt = today();
+    // 契約数＝進行状況が「ContractS済」になった日（2026-12-03 小野さん）。最初に ContractS済 になった日だけ残す
+    if (isContractSDone(value) && doc && !doc.contractSDoneAt)
+      updates.contractSDoneAt = today();
   }
 
   if (field === "trainingTest" && value === "合格" && doc && !doc.trainingStartAt) {
@@ -1705,7 +1715,7 @@ async function setDebuted(docId) {
 }
 // 研修期間に戻る：試用期間に入る前の進行状況に戻す（なければ研修管理のいちばん後ろの進行状況）
 async function backToTraining(docId) {
-  if (!confirm("研修期間に戻しますか？（研修状況に移ります）")) return;
+  if (!confirm("研修期間に戻しますか？（研修生に移ります）")) return;
   const doc = allDocs.find(d => d._id === docId);
   const trainList = STATUS_LIST.filter(s => (s.tabs || []).includes("training"));
   let back = doc && doc.statusBeforeTrial;
