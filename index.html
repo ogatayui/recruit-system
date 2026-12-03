@@ -437,6 +437,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
       <button class="mgr-tab" id="mgr-tab-online"  onclick="switchMgrTab('online')">オンライン研修（研修生）</button>
+      <button class="mgr-tab" id="mgr-tab-machipon" onclick="switchMgrTab('machipon')">マチポン練習（研修生）</button>
       <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修生）</button>
       <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間中・デビュー）</button>
     </div>
@@ -528,6 +529,12 @@ let FIELD_OPTS = {
     { label: "日程調整中",   bg: "#fff8c5", color: "#9a6700" },
     { label: "日程調整完了", bg: "#ddf4ff", color: "#0550ae" },
     { label: "実施済み",     bg: "#dafbe1", color: "#1a7f37" },
+  ],
+  // マチポン練習（2026-12-03 小野さん・研修生タブのオンライン研修の右・ステータス管理で変えられる）
+  machiponPractice: [
+    { label: "未実施", bg: "#f1f1f1", color: "#8c959f" },
+    { label: "練習中", bg: "#fff8c5", color: "#9a6700" },
+    { label: "合格",   bg: "#dafbe1", color: "#1a7f37" },
   ],
   afterDebut: [
     { label: "未設定", bg: "#f1f1f1", color: "#8c959f" },
@@ -627,7 +634,7 @@ async function loadData() {
     }
     if (fieldOptDoc.exists) {
       const fo = fieldOptDoc.data();
-      ["trainingTest","trainingRoleplay","debutStatus","afterDebut","onlineTraining"].forEach(key => {
+      ["trainingTest","trainingRoleplay","debutStatus","afterDebut","onlineTraining","machiponPractice"].forEach(key => {
         if (fo[key] && fo[key].length > 0) {
           if (typeof fo[key][0] === "string") {
             // 旧フォーマット（文字列配列）→ オブジェクトに変換
@@ -876,6 +883,7 @@ function pgSortVal(d, col) {
     case 'hiring':        { const i = ['A','B','C'].indexOf(d.hiringJudgment); return i === -1 ? 99 : i; }
     case 'trainingTest':
     case 'onlineTraining':
+    case 'machiponPractice':
     case 'trainingRoleplay': {
       const opts = FIELD_OPTS[col] || [];
       const i = opts.findIndex(o => o.label === d[col]);
@@ -1012,6 +1020,7 @@ function renderTrainingFlow(docs) {
     ${sortThTr('名前', 'name')}
     ${sortThTr('進行状況', 'status')}
     ${sortThTr('オンライン研修', 'onlineTraining')}
+    ${sortThTr('マチポン練習', 'machiponPractice')}
     <th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span><span class="sort-btn${trSortCol==='trainingRoleplay'?' active':''}" onclick="setTrSort('trainingRoleplay')">${trSortCol==='trainingRoleplay'?(trSortDir==='asc'?'▲':'▼'):'⇅'}</span></th>
     <th></th>
   </tr>`;
@@ -1021,6 +1030,7 @@ function renderTrainingFlow(docs) {
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
       <td>${makeBadgeSel(d._id, "status",          d.status, 'training')}</td>
       <td>${makeBadgeSel(d._id, "onlineTraining",   d.onlineTraining)}</td>
+      <td>${makeBadgeSel(d._id, "machiponPractice", d.machiponPractice)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
       <td style="white-space:nowrap;display:flex;gap:4px">
         <button class="act-btn act-btn-dropout" onclick="setDropout('${d._id}')">離脱</button>
@@ -1249,7 +1259,7 @@ async function saveMilestones() {
 // ── 管理設定モーダル ─────────────────────────────────────────────────
 function openStatusMgr() {
   currentMgrTab = "status";
-  ["status","online","rp","debut"].forEach(t =>
+  ["status","online","machipon","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === "status")
   );
   renderMgrContent();
@@ -1258,7 +1268,7 @@ function openStatusMgr() {
 
 function switchMgrTab(tab) {
   currentMgrTab = tab;
-  ["status","online","rp","debut"].forEach(t =>
+  ["status","online","machipon","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === tab)
   );
   renderMgrContent();
@@ -1318,6 +1328,7 @@ function renderMgrContent() {
   } else {
     const tabMap = {
       online: { label: "オンライン研修",             key: "onlineTraining" },
+      machipon: { label: "マチポン練習",             key: "machiponPractice" },
       rp:     { label: "ロープレテスト",             key: "trainingRoleplay" },
       debut:  { label: "稼働判断",                   key: "debutStatus" },
     };
