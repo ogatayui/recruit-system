@@ -190,7 +190,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 </div>
 
 <div class="tabs">
-  <button class="tab-btn active" id="tb-hire"    onclick="showTab('hire')">採用管理<span id="sc-badge"></span></button>
+  <button class="tab-btn"        id="tb-hire"    onclick="showTab('hire')" style="display:none">採用管理<span id="sc-badge"></span></button>
   <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">研修管理</button>
   <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">試用期間</button>
   <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">デビュー済み<span id="dbt-badge"></span></button>
@@ -277,7 +277,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 <!-- 新規追加モーダル -->
 <div class="modal-ov" id="add-modal" onclick="closeMod('add-modal',event)">
   <div class="modal" style="max-width:380px">
-    <h2>+ 候補者を追加</h2>
+    <h2>+ 新人を追加</h2>
     <div style="margin-bottom:10px">
       <label style="font-size:11px;color:#57606a;display:block;margin-bottom:3px">表示名（本名）<span style="color:#cf222e">*</span></label>
       <input id="add-name" placeholder="例：山田 花子" style="border:1px solid #d0d7de;border-radius:5px;padding:4px 8px;font-size:12px;width:100%;box-sizing:border-box">
@@ -295,8 +295,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
       <input id="add-screeningAt" type="date" style="border:1px solid #d0d7de;border-radius:5px;padding:4px 8px;font-size:12px;width:100%;box-sizing:border-box">
     </div>
     <div class="mf" style="flex-direction:column;gap:8px;align-items:stretch">
-      <button class="btn btn-b" onclick="addCandidateScreening()" style="text-align:center">📋 書類選考をする（採用管理＞書類選考へ）</button>
-      <button class="btn btn-g" onclick="addCandidateLater()" style="text-align:center">⏭ 後でやる（採用管理＞採用フローへ）</button>
+      <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修管理へ）</button>
       <button class="btn btn-x" onclick="document.getElementById('add-modal').classList.remove('show')" style="text-align:center">キャンセル</button>
     </div>
   </div>
@@ -1437,7 +1436,7 @@ async function addCustomStatus() {
   const name = document.getElementById("new-status-name").value.trim();
   if (!name) { alert("ステータス名を入力してください"); return; }
   const col = PRESET_COLORS[selectedColorIdx];
-  const newStatus = { value: "custom_" + Date.now(), label: name, bg: col.bg, color: col.color, tabs: ["recruit"] };
+  const newStatus = { value: "custom_" + Date.now(), label: name, bg: col.bg, color: col.color, tabs: ["training"] };
   STATUS_LIST.splice(STATUS_LIST.findIndex(s => s.value === "rejected"), 0, newStatus);
   await saveStatusList();
   document.getElementById("new-status-name").value = "";
@@ -1484,6 +1483,7 @@ async function saveFieldOpts() {
 // ── タブ・ビュー切り替え ─────────────────────────────────────────────
 let currentTab = 'train';
 function showTab(tab) {
+  if (tab === "hire") tab = "train";  // 採用管理タブは使わない（面接なし）→ 研修管理へ
   if (tab === "dropout" || tab === "rej") tab = "out";  // 離脱・見送りは1ページ
   currentTab = tab;
   ["hire","train","trial","dbt","out"].forEach(t => {
@@ -1535,7 +1535,6 @@ function openRestoreDD(e, docId) {
   e.stopPropagation();
   const gdd = document.getElementById("gdd");
   gdd.innerHTML = `
-    <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','hire')">採用フローへ</div>
     <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','train')">研修管理へ</div>`;
   positionGDD(e.currentTarget.getBoundingClientRect());
 }
@@ -1543,7 +1542,7 @@ function openRestoreDD(e, docId) {
 async function restoreTo(e, docId, dest) {
   e.stopPropagation();
   document.getElementById("gdd").style.display = "none";
-  const updates = { status: dest === 'train' ? "training" : "interview_pending", passedScreening: true };
+  const updates = { status: dest === 'train' ? firstTrainingStatus() : "interview_pending", passedScreening: true };
   if (dest === 'train') updates.hiredCheck = true;
   await db.collection(COL).doc(docId).update(updates);
   const doc = allDocs.find(d => d._id === docId);
@@ -1982,6 +1981,21 @@ function getAddFormData() {
     screeningAt: document.getElementById("add-screeningAt").value || today(),
     createdAt:   new Date().toISOString(),
   };
+}
+
+// 研修管理のいちばん最初の進行状況
+function firstTrainingStatus() {
+  const first = STATUS_LIST.find(s => s.tabs && s.tabs.includes('training'));
+  return first ? first.value : "training";
+}
+
+async function addCandidateTraining() {
+  const base = getAddFormData();
+  if (!base.name) { alert("表示名を入力してください"); return; }
+  await db.collection(COL).add({ ...base, status: firstTrainingStatus(), passedScreening: true, hiredCheck: true, hiredAt: today() });
+  document.getElementById("add-modal").classList.remove("show");
+  await loadData();
+  showTab("train");
 }
 
 async function addCandidateScreening() {
