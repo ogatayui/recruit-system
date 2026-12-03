@@ -238,14 +238,14 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
   <div class="sc"><div class="l">母集団</div><div class="n" id="st-total">-</div></div>
   <div class="sc g"><div class="l">契約数</div><div class="n" id="st-contract">-</div></div>
   <div class="sc o"><div class="l">研修中</div><div class="n" id="st-training">-</div></div>
-  <div class="sc p"><div class="l">試用期間</div><div class="n" id="st-trial">-</div></div>
+  <div class="sc p"><div class="l">試用期間中</div><div class="n" id="st-trial">-</div></div>
   <div class="sc r"><div class="l">デビュー済（本稼働開始）</div><div class="n" id="st-debut">-</div></div>
 </div>
 
 <div class="tabs">
   <button class="tab-btn"        id="tb-hire"    onclick="showTab('hire')" style="display:none">採用管理<span id="sc-badge"></span></button>
   <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">📚 研修状況</button>
-  <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">🌱 試用期間</button>
+  <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">🌱 試用期間中</button>
   <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">🌸 デビュー（本稼働中）<span id="dbt-badge"></span></button>
   <button class="tab-btn"        id="tb-out"     onclick="showTab('out')">🍂 離脱・見送り</button>
 </div>
@@ -284,7 +284,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
   <!-- 試用期間 -->
   <div id="tab-trial" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th>稼働判断</th><th>試用期間の開始日</th><th></th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th>稼働判断</th><th>試用期間中の開始日</th><th></th></tr></thead>
       <tbody id="trial-body"></tbody>
     </table></div>
     <div class="empty" id="trial-empty" style="display:none">試用期間中の方はいません</div>
@@ -436,7 +436,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
       <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修状況）</button>
-      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間・デビュー）</button>
+      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間中・デビュー）</button>
     </div>
     <div id="mgr-content"></div>
     <div class="mf"><button class="btn btn-x" onclick="document.getElementById('status-modal').classList.remove('show')">閉じる</button></div>
@@ -478,7 +478,7 @@ const DEFAULT_STATUS_VALUES = [
 
 let STATUS_LIST = [
   { value: "debuted",              label: "デビュー済み",    bg: "#d1fae5", color: "#065f46", tabs: [] },
-  { value: "trial",                label: "試用期間",         bg: "#fbefff", color: "#8250df", tabs: ["trial"] },
+  { value: "trial",                label: "試用期間中",         bg: "#fbefff", color: "#8250df", tabs: ["trial"] },
   { value: "training",             label: "座学突破",         bg: "#fef9c3", color: "#7d4e00", tabs: ["training"] },
   { value: "contracted",           label: "ContractS済",      bg: "#dafbe1", color: "#1a7f37", tabs: ["recruit","training"] },
   { value: "contract_pending",     label: "ContractS待ち",    bg: "#e0f2fe", color: "#0369a1", tabs: ["recruit","training"] },
@@ -589,7 +589,7 @@ async function loadData() {
         };
         if (!STATUS_LIST.find(s => s.value === "trial")) {
           STATUS_LIST.splice(outIdx(), 0,
-            { value: "trial", label: "試用期間", bg: "#fbefff", color: "#8250df", tabs: ["trial"] });
+            { value: "trial", label: "試用期間中", bg: "#fbefff", color: "#8250df", tabs: ["trial"] });
         }
         if (!STATUS_LIST.find(s => s.value === "debuted")) {
           STATUS_LIST.splice(outIdx(), 0,
@@ -999,7 +999,7 @@ function renderTrainingFlow(docs) {
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
       <td style="white-space:nowrap;display:flex;gap:4px">
         <button class="act-btn act-btn-dropout" onclick="setDropout('${d._id}')">離脱</button>
-        <button class="act-btn act-btn-debut"   onclick="setTrial('${d._id}')">試用期間へ</button>
+        <button class="act-btn act-btn-debut"   onclick="setTrial('${d._id}')">試用期間中へ</button>
       </td>`;
     body.appendChild(tr);
   });
@@ -1245,7 +1245,7 @@ function renderMgrContent() {
     let rows = STATUS_LIST.map((s, i) => {
       const tabs = s.tabs || [];
       const isFixed = FIXED.includes(s.value);
-      const FIXED_DEST = { trial: "試用期間タブ", debuted: "デビュー済みタブ", dropout: "離脱・見送りタブ", rejected: "離脱・見送りタブ", screened: "自動振り分け" };
+      const FIXED_DEST = { trial: "試用期間中タブ", debuted: "デビュー済みタブ", dropout: "離脱・見送りタブ", rejected: "離脱・見送りタブ", screened: "自動振り分け" };
       const tabChks = isFixed ? `<span style="font-size:10px;color:#b0b8c1">${FIXED_DEST[s.value] || "自動振り分け"}</span>` : `
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('recruit')?'checked':''} onchange="toggleStatusTab(${i},'recruit',this.checked)"> 採用管理
@@ -1254,7 +1254,7 @@ function renderMgrContent() {
           <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修状況
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('trial')?'checked':''} onchange="toggleStatusTab(${i},'trial',this.checked)"> 試用期間
+          <input type="checkbox" ${tabs.includes('trial')?'checked':''} onchange="toggleStatusTab(${i},'trial',this.checked)"> 試用期間中
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('dropout')?'checked':''} onchange="toggleStatusTab(${i},'dropout',this.checked)"> 離脱・見送り
@@ -1807,7 +1807,7 @@ function salesCell(name) {
 }
 
 async function setTrial(docId) {
-  if (!confirm("試用期間へ進めますか？")) return;
+  if (!confirm("試用期間中へ進めますか？")) return;
   const doc = allDocs.find(d => d._id === docId);
   const updates = { status: "trial", statusBeforeTrial: (doc && doc.status) || "" };
   if (doc && !doc.trialAt) updates.trialAt = today();
