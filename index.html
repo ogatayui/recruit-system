@@ -586,6 +586,7 @@ async function loadData() {
       allDocs = snap.docs.map(d => ({ _id: d.id, ...d.data() }));
       renderAll();
       buildMonthSel();
+      if (pendingRoleplay) { const m = pendingRoleplay; pendingRoleplay = null; applyRoleplayProgress(m); }
     }, e => console.error("リアルタイム受信エラー:", e));
 
   } catch(e) { alert("Firebase接続エラー: " + e.message); }
@@ -1690,6 +1691,49 @@ window.addEventListener("message", (event) => {
 if (IN_GENTEN) {
   try { window.parent.postMessage({ type: "recruit-sales-request" }, GENTEN_ORIGIN); } catch (e) { /* noop */ }
 }
+
+// ── ロープレテストの自動更新（2026-12-03 小野さん）────────────────────────────
+//   ゲンテンの研修生管理タブが、1人ごとのロープレの進み具合（genten-roleplay）を渡してくる。
+//   最後の難易度まで合格 → 「AIロープレ合格」／1回でもやって途中 → 「AIロープレ途中」。研修状況・試用期間の人だけ。
+//   ★手動の変更は残す：自動で付けた値を roleplayAuto に覚えておき、進み具合が変わった（途中→合格など）ときだけ書き換える。
+const RP_PASSED = "AIロープレ合格";
+const RP_DOING  = "AIロープレ途中";
+
+function roleplayMemberFor(name, members) {
+  const n = String(name || "").replace(/[\s　]/g, "");
+  if (!n) return null;
+  const list = members.map(m => ({ ...m, key: String(m.name || "").replace(/[\s　]/g, "") })).filter(m => m.key);
+  const exact = list.filter(m => m.key === n);
+  if (exact.length === 1) return exact[0];
+  const near = list.filter(m => n.startsWith(m.key) || m.key.startsWith(n));
+  return near.length === 1 ? near[0] : null; // 2人以上当てはまるときは触らない
+}
+
+async function applyRoleplayProgress(members) {
+  const targets = allDocs.filter(d => ["training", "trial"].includes(statusToTab(d.status)));
+  let changed = false;
+  for (const d of targets) {
+    const m = roleplayMemberFor(d.name, members);
+    if (!m || !m.total) continue;
+    const auto = m.all_passed ? RP_PASSED : RP_DOING;
+    if (d.roleplayAuto === auto) continue;          // 前回と同じ判定なら、手で変えた値をそのまま残す
+    const update = { roleplayAuto: auto };
+    if (d.trainingRoleplay !== auto) update.trainingRoleplay = auto;
+    await db.collection(COL).doc(d._id).update(update);
+    Object.assign(d, update);
+    changed = true;
+  }
+  if (changed) renderAll();
+}
+
+let pendingRoleplay = null;
+window.addEventListener("message", (event) => {
+  if (event.origin !== GENTEN_ORIGIN) return;
+  const data = event.data || {};
+  if (data.type !== "genten-roleplay" || !Array.isArray(data.members)) return;
+  if (allDocs.length) applyRoleplayProgress(data.members);
+  else pendingRoleplay = data.members; // まだ一覧を読み込んでいないときは、読み込み後に
+});
 
 // 名前の突き合わせ：空白を除いて完全一致 → だめなら営業成果の名前（名字など）で始まるもののうち一番長いもの
 function salesFor(name) {
