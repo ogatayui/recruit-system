@@ -1212,7 +1212,7 @@ function renderMgrContent() {
         <span class="color-dot" style="background:${s.bg};border:1px solid #d0d7de" title="クリックで色変更" onclick="openColorPicker(${i},event)"></span>
         <input class="sname-input" value="${esc(s.label)}" onchange="updateStatusLabel(${i},this.value)" onblur="updateStatusLabel(${i},this.value)">
         <div style="display:flex;gap:6px;align-items:center">${tabChks}</div>
-        <button class="btn btn-x btn-sm" style="color:#cf222e" onclick="deleteStatus(${i})">削除</button>
+        ${isFixed ? `<span style="font-size:10px;color:#b0b8c1;padding:0 6px">固定</span>` : `<button class="btn btn-x btn-sm" style="color:#cf222e" onclick="deleteStatus(${i})">削除</button>`}
       </div>${colorPicker}`;
     }).join("");
 
@@ -1399,6 +1399,7 @@ function updateStatusLabel(idx, val) {
 }
 
 async function deleteStatus(idx) {
+  if (["rejected","dropout","debuted","trial","screened"].includes(STATUS_LIST[idx].value)) { alert("この進行状況はボタンで使うので削除できません"); return; }
   if (!confirm(`「${STATUS_LIST[idx].label}」を削除しますか？`)) return;
   const deletedValue = STATUS_LIST[idx].value;
   STATUS_LIST.splice(idx, 1);
