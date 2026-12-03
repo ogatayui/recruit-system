@@ -119,6 +119,8 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 .act-btn-dropout:hover { background: #fff1e0; color: #953800; border-color: #953800; }
 .act-btn-debut  { color: #8c959f; border-color: #d0d7de; }
 .act-btn-debut:hover  { background: #dafbe1; color: #1a7f37; border-color: #1a7f37; }
+.act-btn-back   { color: #8c959f; border-color: #d0d7de; }
+.act-btn-back:hover   { background: #ddf4ff; color: #0550ae; border-color: #0550ae; }
 
 /* ステータス管理モーダルタブ */
 .mgr-tabs { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 14px; }
@@ -977,7 +979,8 @@ function renderTrial(docs) {
       <td><span style="font-size:11px;color:#57606a">${esc(d.trialAt||"-")}</span></td>
       <td style="white-space:nowrap;display:flex;gap:4px">
         <button class="act-btn act-btn-dropout" onclick="setDropout('${d._id}')">離脱</button>
-        <button class="act-btn act-btn-debut"   onclick="setDebuted('${d._id}')">デビュー</button>
+        <button class="act-btn act-btn-back"    onclick="backToTraining('${d._id}')">研修期間に戻る</button>
+        <button class="act-btn act-btn-debut"   onclick="setDebuted('${d._id}')">デビューして本稼働へ</button>
       </td>`;
     body.appendChild(tr);
   });
@@ -1622,9 +1625,26 @@ async function setDebuted(docId) {
   if (!confirm("デビュー済みにしますか？")) return;
   await updateField(docId, "status", "debuted");
 }
+// 研修期間に戻る：試用期間に入る前の進行状況に戻す（なければ研修管理のいちばん後ろの進行状況）
+async function backToTraining(docId) {
+  if (!confirm("研修期間に戻しますか？（研修管理に移ります）")) return;
+  const doc = allDocs.find(d => d._id === docId);
+  const trainList = STATUS_LIST.filter(s => (s.tabs || []).includes("training"));
+  let back = doc && doc.statusBeforeTrial;
+  if (!back || !trainList.find(s => s.value === back))
+    back = trainList.length ? trainList[trainList.length - 1].value : "training";
+  await db.collection(COL).doc(docId).update({ status: back });
+  if (doc) doc.status = back;
+  renderAll();
+}
 async function setTrial(docId) {
   if (!confirm("試用期間へ進めますか？")) return;
-  await updateField(docId, "status", "trial");
+  const doc = allDocs.find(d => d._id === docId);
+  const updates = { status: "trial", statusBeforeTrial: (doc && doc.status) || "" };
+  if (doc && !doc.trialAt) updates.trialAt = today();
+  await db.collection(COL).doc(docId).update(updates);
+  if (doc) Object.assign(doc, updates);
+  renderAll();
 }
 async function setRejected(docId) {
   if (!confirm("見送りにしますか？")) return;
