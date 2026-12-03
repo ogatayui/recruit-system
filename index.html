@@ -191,10 +191,10 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <div class="tabs">
   <button class="tab-btn"        id="tb-hire"    onclick="showTab('hire')" style="display:none">採用管理<span id="sc-badge"></span></button>
-  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">研修状況</button>
-  <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">試用期間</button>
-  <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">デビュー（本稼働中）<span id="dbt-badge"></span></button>
-  <button class="tab-btn"        id="tb-out"     onclick="showTab('out')">離脱・見送り</button>
+  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">📚 研修状況</button>
+  <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">🌱 試用期間</button>
+  <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">🌸 デビュー（本稼働中）<span id="dbt-badge"></span></button>
+  <button class="tab-btn"        id="tb-out"     onclick="showTab('out')">🍂 離脱・見送り</button>
 </div>
 </div>
 
@@ -265,7 +265,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
   <!-- デビュー済み -->
   <div id="tab-dbt" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後成績<span id="dbt-sales-month" style="font-weight:400;color:#8c959f"></span></th><th>デビュー日</th><th>メモ</th><th></th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後成績<span id="dbt-sales-month" style="font-weight:400;color:#8c959f"></span></th><th>デビュー日</th><th></th></tr></thead>
       <tbody id="dbt-body"></tbody>
     </table></div>
     <div class="empty" id="dbt-empty" style="display:none">デビュー済みの方はいません</div>
@@ -1023,9 +1023,6 @@ function renderDebuted(docs) {
       <td>${makeBadgeSel(d._id, "debutStatus",      d.debutStatus)}</td>
       <td>${salesCell(d.name)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.debutAt||"-")}</span></td>
-      <td><input class="ni" type="text" value="${esc(d.notes||"")}" placeholder="メモ..."
-                 onblur="updateField('${d._id}','notes',this.value)"
-                 onkeydown="if(event.key==='Enter')this.blur()"></td>
       <td style="white-space:nowrap"><button class="act-btn act-btn-dropout" onclick="setQuit('${d._id}')">辞めた</button></td>`;
     body.appendChild(tr);
   });
