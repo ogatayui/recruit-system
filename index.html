@@ -229,7 +229,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
   <!-- 試用期間 -->
   <div id="tab-trial" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>試用期間の開始日</th><th></th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th>稼働判断</th><th>試用期間の開始日</th><th></th></tr></thead>
       <tbody id="trial-body"></tbody>
     </table></div>
     <div class="empty" id="trial-empty" style="display:none">試用期間中の方はいません</div>
@@ -383,6 +383,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
       <button class="mgr-tab" id="mgr-tab-test"    onclick="switchMgrTab('test')">オンライン研修・口頭テスト</button>
       <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト</button>
+      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断</button>
     </div>
     <div id="mgr-content"></div>
     <div class="mf"><button class="btn btn-x" onclick="document.getElementById('status-modal').classList.remove('show')">閉じる</button></div>
@@ -972,7 +973,7 @@ function renderTrial(docs) {
     tr.innerHTML = `
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
       <td>${makeBadgeSel(d._id, "status",           d.status)}</td>
-      <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
+      <td>${makeBadgeSel(d._id, "debutStatus",      d.debutStatus)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.trialAt||"-")}</span></td>
       <td style="white-space:nowrap;display:flex;gap:4px">
         <button class="act-btn act-btn-dropout" onclick="setDropout('${d._id}')">離脱</button>
@@ -1146,7 +1147,7 @@ async function saveMilestones() {
 // ── 管理設定モーダル ─────────────────────────────────────────────────
 function openStatusMgr() {
   currentMgrTab = "status";
-  ["status","test","rp"].forEach(t =>
+  ["status","test","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === "status")
   );
   renderMgrContent();
@@ -1155,7 +1156,7 @@ function openStatusMgr() {
 
 function switchMgrTab(tab) {
   currentMgrTab = tab;
-  ["status","test","rp"].forEach(t =>
+  ["status","test","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === tab)
   );
   renderMgrContent();
@@ -1212,6 +1213,7 @@ function renderMgrContent() {
     const tabMap = {
       test:   { label: "オンライン研修・口頭テスト", key: "trainingTest" },
       rp:     { label: "ロープレテスト",             key: "trainingRoleplay" },
+      debut:  { label: "稼働判断",                   key: "debutStatus" },
     };
     const { key } = tabMap[currentMgrTab];
     const opts = FIELD_OPTS[key] || [];
