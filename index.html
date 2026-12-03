@@ -379,7 +379,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <!-- 管理設定モーダル -->
 <div class="modal-ov" id="status-modal" onclick="closeMod('status-modal',event)">
-  <div class="modal" style="max-width:620px">
+  <div class="modal" style="max-width:700px">
     <h2>⚙ ステータス管理</h2>
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
@@ -426,7 +426,7 @@ const DEFAULT_STATUS_VALUES = [
 
 let STATUS_LIST = [
   { value: "debuted",              label: "デビュー済み",    bg: "#d1fae5", color: "#065f46", tabs: [] },
-  { value: "trial",                label: "試用期間",         bg: "#fbefff", color: "#8250df", tabs: [] },
+  { value: "trial",                label: "試用期間",         bg: "#fbefff", color: "#8250df", tabs: ["trial"] },
   { value: "training",             label: "座学突破",         bg: "#fef9c3", color: "#7d4e00", tabs: ["training"] },
   { value: "contracted",           label: "ContractS済",      bg: "#dafbe1", color: "#1a7f37", tabs: ["recruit","training"] },
   { value: "contract_pending",     label: "ContractS待ち",    bg: "#e0f2fe", color: "#0369a1", tabs: ["recruit","training"] },
@@ -442,6 +442,7 @@ let STATUS_LIST = [
 let gddStatusContext = null; // 'recruit' | 'training' | null
 
 function statusToTab(status) {
+  if (isTrialStatus(status)) return "trial";
   if (status === "rejected") return "out";
   if (status === "dropout")  return "out";
   if (status === "debuted")  return "dbt";
@@ -481,6 +482,12 @@ const PRESET_COLORS = [
 // ── ヘルパー ────────────────────────────────────────────────────────────
 function esc(s) {
   return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+// 試用期間タブに出る進行状況（trial と、ステータス管理で「試用期間」にチェックしたもの）
+function isTrialStatus(v) {
+  if (v === "trial") return true;
+  const s = STATUS_LIST.find(x => x.value === v);
+  return !!(s && (s.tabs || []).includes("trial"));
 }
 function statusDef(v) {
   return STATUS_LIST.find(s => s.value === v) || { label: v||"-", bg: "#f1f1f1", color: "#8c959f" };
@@ -525,7 +532,7 @@ async function loadData() {
         };
         if (!STATUS_LIST.find(s => s.value === "trial")) {
           STATUS_LIST.splice(outIdx(), 0,
-            { value: "trial", label: "試用期間", bg: "#fbefff", color: "#8250df", tabs: [] });
+            { value: "trial", label: "試用期間", bg: "#fbefff", color: "#8250df", tabs: ["trial"] });
         }
         if (!STATUS_LIST.find(s => s.value === "debuted")) {
           STATUS_LIST.splice(outIdx(), 0,
@@ -533,7 +540,7 @@ async function loadData() {
         }
         // tabs プロパティが欠けているエントリにデフォルトを補完
         const TABS_DEFAULTS = {
-          debuted: [], trial: [], training: ["training"], dropout: [], rejected: [],
+          debuted: [], trial: ["trial"], training: ["training"], dropout: [], rejected: [],
           contracted: ["recruit","training"], contract_pending: ["recruit","training"], contracted_vbo: ["recruit","training"],
           interview_ready: ["recruit"], interview_pending: ["recruit"],
           interview_scheduled: ["recruit"], interview_scheduling: ["recruit"],
@@ -541,6 +548,8 @@ async function loadData() {
         STATUS_LIST.forEach(s => {
           if (!s.tabs) s.tabs = TABS_DEFAULTS[s.value] || ["recruit"];
         });
+        const trialDef = STATUS_LIST.find(s => s.value === "trial");
+        if (trialDef && !trialDef.tabs.includes("trial")) trialDef.tabs.push("trial");
       } else if (data.custom) {
         // 旧フォーマット互換
         const rejIdx = STATUS_LIST.findIndex(s => s.value === "rejected");
@@ -619,8 +628,8 @@ function renderDashboard(docs) {
     debut    = docs.filter(d => getMonth(d.debutAt)         === m).length;
   }
   // 研修中・試用期間は「今その段階にいる人数」（全体／月別で変わらない）
-  const training = docs.filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && d.status !== "trial" && d.status !== "dropout").length;
-  const trial    = docs.filter(d => d.status === "trial").length;
+  const training = docs.filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && !isTrialStatus(d.status) && d.status !== "dropout").length;
+  const trial    = docs.filter(d => isTrialStatus(d.status)).length;
   document.getElementById("st-total").textContent     = total;
   document.getElementById("st-contract").textContent  = contract;
   document.getElementById("st-training").textContent  = training;
@@ -824,7 +833,7 @@ function setTrSort(col) {
 function renderRecruitFlow(docs) {
   document.getElementById("ld-pg").style.display = "none";
   const pipeline = docs
-    .filter(d => d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && d.status !== "trial" && d.status !== "dropout")
+    .filter(d => d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && !isTrialStatus(d.status) && d.status !== "dropout")
     .sort((a, b) => {
       const va = pgSortVal(a, pgSortCol);
       const vb = pgSortVal(b, pgSortCol);
@@ -900,7 +909,7 @@ function renderRecruitFlow(docs) {
 function renderTrainingFlow(docs) {
   document.getElementById("ld-tr").style.display = "none";
   const pipeline = docs
-    .filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && d.status !== "trial" && d.status !== "dropout")
+    .filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && !isTrialStatus(d.status) && d.status !== "dropout")
     .sort((a, b) => {
       const va = pgSortVal(a, trSortCol);
       const vb = pgSortVal(b, trSortCol);
@@ -971,7 +980,7 @@ function renderDropout(docs) {
 
 // ── 試用期間 ────────────────────────────────────────────────────────
 function renderTrial(docs) {
-  const trial = docs.filter(d => d.status === "trial");
+  const trial = docs.filter(d => isTrialStatus(d.status));
   const body = document.getElementById("trial-body");
   body.innerHTML = "";
   document.getElementById("trial-empty").style.display = trial.length === 0 ? "block" : "none";
@@ -979,7 +988,7 @@ function renderTrial(docs) {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
-      <td>${makeBadgeSel(d._id, "status",           d.status)}</td>
+      <td>${makeBadgeSel(d._id, "status",           d.status, 'trial')}</td>
       <td>${makeBadgeSel(d._id, "debutStatus",      d.debutStatus)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.trialAt||"-")}</span></td>
       <td style="white-space:nowrap;display:flex;gap:4px">
@@ -1183,6 +1192,9 @@ function renderMgrContent() {
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修管理
+        </label>
+        <label style="font-size:10px;white-space:nowrap;cursor:pointer">
+          <input type="checkbox" ${tabs.includes('trial')?'checked':''} onchange="toggleStatusTab(${i},'trial',this.checked)"> 試用期間
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('dropout')?'checked':''} onchange="toggleStatusTab(${i},'dropout',this.checked)"> 離脱・見送り
@@ -1418,6 +1430,7 @@ async function toggleStatusTab(idx, tab, checked) {
   if (checked && !s.tabs.includes(tab)) s.tabs.push(tab);
   if (!checked) s.tabs = s.tabs.filter(t => t !== tab);
   await saveStatusList();
+  renderAll();
 }
 
 async function addCustomStatus() {
