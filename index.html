@@ -265,7 +265,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
   <!-- デビュー済み -->
   <div id="tab-dbt" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後</th><th>デビュー日</th><th>メモ</th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後成績<span id="dbt-sales-month" style="font-weight:400;color:#8c959f"></span></th><th>デビュー日</th><th>メモ</th><th></th></tr></thead>
       <tbody id="dbt-body"></tbody>
     </table></div>
     <div class="empty" id="dbt-empty" style="display:none">デビュー済みの方はいません</div>
@@ -384,7 +384,6 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
       <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修状況）</button>
       <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間・デビュー）</button>
-      <button class="mgr-tab" id="mgr-tab-after"   onclick="switchMgrTab('after')">デビュー後（デビュー）</button>
     </div>
     <div id="mgr-content"></div>
     <div class="mf"><button class="btn btn-x" onclick="document.getElementById('status-modal').classList.remove('show')">閉じる</button></div>
@@ -1008,6 +1007,8 @@ function renderTrial(docs) {
 // ── デビュー済み ──────────────────────────────────────────────────────
 function renderDebuted(docs) {
   const debuted = docs.filter(d => d.status === "debuted");
+  const ym = GENTEN_SALES && GENTEN_SALES.year_month;
+  document.getElementById("dbt-sales-month").textContent = ym ? `（${Number(String(ym).slice(5, 7))}月・予約率）` : "（予約率）";
   document.getElementById("dbt-badge").textContent = "";
   const body = document.getElementById("dbt-body");
   body.innerHTML = "";
@@ -1019,11 +1020,12 @@ function renderDebuted(docs) {
       <td>${makeBadgeSel(d._id, "status",           d.status)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
       <td>${makeBadgeSel(d._id, "debutStatus",      d.debutStatus)}</td>
-      <td>${makeBadgeSel(d._id, "afterDebut",       d.afterDebut)}</td>
+      <td>${salesCell(d.name)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.debutAt||"-")}</span></td>
       <td><input class="ni" type="text" value="${esc(d.notes||"")}" placeholder="メモ..."
                  onblur="updateField('${d._id}','notes',this.value)"
-                 onkeydown="if(event.key==='Enter')this.blur()"></td>`;
+                 onkeydown="if(event.key==='Enter')this.blur()"></td>
+      <td style="white-space:nowrap"><button class="act-btn act-btn-dropout" onclick="setQuit('${d._id}')">辞めた</button></td>`;
     body.appendChild(tr);
   });
 }
@@ -1170,7 +1172,7 @@ async function saveMilestones() {
 // ── 管理設定モーダル ─────────────────────────────────────────────────
 function openStatusMgr() {
   currentMgrTab = "status";
-  ["status","rp","debut","after"].forEach(t =>
+  ["status","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === "status")
   );
   renderMgrContent();
@@ -1179,7 +1181,7 @@ function openStatusMgr() {
 
 function switchMgrTab(tab) {
   currentMgrTab = tab;
-  ["status","rp","debut","after"].forEach(t =>
+  ["status","rp","debut"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === tab)
   );
   renderMgrContent();
@@ -1240,7 +1242,6 @@ function renderMgrContent() {
     const tabMap = {
       rp:     { label: "ロープレテスト",             key: "trainingRoleplay" },
       debut:  { label: "稼働判断",                   key: "debutStatus" },
-      after:  { label: "デビュー後",                 key: "afterDebut" },
     };
     const { key } = tabMap[currentMgrTab];
     const opts = FIELD_OPTS[key] || [];
@@ -1663,6 +1664,54 @@ async function backToTraining(docId) {
   if (doc) doc.status = back;
   renderAll();
 }
+// デビュー後に辞めた：離脱にする（離脱・見送りタブへ）
+async function setQuit(docId) {
+  if (!confirm("辞めたにしますか？（離脱・見送りに移ります）")) return;
+  await db.collection(COL).doc(docId).update({ status: "dropout", dropoutStatus: "", dropoutReason: "デビュー後に辞めた" });
+  const doc = allDocs.find(d => d._id === docId);
+  if (doc) { doc.status = "dropout"; doc.dropoutStatus = ""; doc.dropoutReason = "デビュー後に辞めた"; }
+  renderAll();
+}
+
+// ── デビュー後成績（ゲンテンの CX › 営業成果 › 個人 の今月の予約率）────────────
+//   ゲンテンの「研修生管理」タブの中で開いたときだけ、ゲンテンが postMessage で渡してくる。
+//   ★受け取るのはゲンテンのオリジンからだけ。単体で開いたときは「ゲンテンで表示」と出す。
+const GENTEN_ORIGIN = "https://genten.doctor-koutsu-jiko.com";
+let GENTEN_SALES = null;
+const IN_GENTEN = window.parent !== window;
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== GENTEN_ORIGIN) return;
+  const data = event.data || {};
+  if (data.type !== "genten-sales" || !Array.isArray(data.staff)) return;
+  GENTEN_SALES = { year_month: data.year_month, staff: data.staff };
+  renderAll();
+});
+if (IN_GENTEN) {
+  try { window.parent.postMessage({ type: "recruit-sales-request" }, GENTEN_ORIGIN); } catch (e) { /* noop */ }
+}
+
+// 名前の突き合わせ：空白を除いて完全一致 → だめなら営業成果の名前（名字など）で始まるもののうち一番長いもの
+function salesFor(name) {
+  if (!GENTEN_SALES) return null;
+  const n = String(name || "").replace(/[\s　]/g, "");
+  if (!n) return null;
+  const list = GENTEN_SALES.staff.map(s => ({ ...s, key: String(s.name || "").replace(/[\s　]/g, "") })).filter(s => s.key);
+  const exact = list.find(s => s.key === n);
+  if (exact) return exact;
+  const starts = list.filter(s => n.startsWith(s.key)).sort((a, b) => b.key.length - a.key.length);
+  return starts[0] || null;
+}
+
+function salesCell(name) {
+  if (!IN_GENTEN) return `<span style="font-size:11px;color:#8c959f">ゲンテンで表示</span>`;
+  if (!GENTEN_SALES) return `<span style="font-size:11px;color:#8c959f">読み込み中…</span>`;
+  const s = salesFor(name);
+  if (!s) return `<span style="font-size:11px;color:#8c959f">-</span>`;
+  const rate = s.reservation_rate == null ? "-" : `${Math.round(s.reservation_rate * 100)}%`;
+  return `<span style="font-size:12px;font-weight:600">${rate}</span> <span style="font-size:11px;color:#57606a">${s.reservation_count}/${s.valid_cv_count}</span>`;
+}
+
 async function setTrial(docId) {
   if (!confirm("試用期間へ進めますか？")) return;
   const doc = allDocs.find(d => d._id === docId);
