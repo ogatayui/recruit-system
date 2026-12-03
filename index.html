@@ -265,7 +265,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
   <!-- デビュー済み -->
   <div id="tab-dbt" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>デビュー日</th><th>メモ</th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後</th><th>デビュー日</th><th>メモ</th></tr></thead>
       <tbody id="dbt-body"></tbody>
     </table></div>
     <div class="empty" id="dbt-empty" style="display:none">デビュー済みの方はいません</div>
@@ -383,7 +383,8 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
       <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修状況）</button>
-      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間）</button>
+      <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間・デビュー）</button>
+      <button class="mgr-tab" id="mgr-tab-after"   onclick="switchMgrTab('after')">デビュー後（デビュー）</button>
     </div>
     <div id="mgr-content"></div>
     <div class="mf"><button class="btn btn-x" onclick="document.getElementById('status-modal').classList.remove('show')">閉じる</button></div>
@@ -466,6 +467,11 @@ let FIELD_OPTS = {
     { label: "未定", bg: "#f1f1f1", color: "#8c959f" },
     { label: "可",   bg: "#dafbe1", color: "#1a7f37" },
     { label: "不可", bg: "#ffebe9", color: "#cf222e" },
+  ],
+  afterDebut: [
+    { label: "未設定", bg: "#f1f1f1", color: "#8c959f" },
+    { label: "稼働中", bg: "#dafbe1", color: "#1a7f37" },
+    { label: "休止中", bg: "#fff8c5", color: "#9a6700" },
   ],
 };
 
@@ -560,7 +566,7 @@ async function loadData() {
     }
     if (fieldOptDoc.exists) {
       const fo = fieldOptDoc.data();
-      ["trainingTest","trainingRoleplay","debutStatus"].forEach(key => {
+      ["trainingTest","trainingRoleplay","debutStatus","afterDebut"].forEach(key => {
         if (fo[key] && fo[key].length > 0) {
           if (typeof fo[key][0] === "string") {
             // 旧フォーマット（文字列配列）→ オブジェクトに変換
@@ -1012,6 +1018,8 @@ function renderDebuted(docs) {
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
       <td>${makeBadgeSel(d._id, "status",           d.status)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
+      <td>${makeBadgeSel(d._id, "debutStatus",      d.debutStatus)}</td>
+      <td>${makeBadgeSel(d._id, "afterDebut",       d.afterDebut)}</td>
       <td><span style="font-size:11px;color:#57606a">${esc(d.debutAt||"-")}</span></td>
       <td><input class="ni" type="text" value="${esc(d.notes||"")}" placeholder="メモ..."
                  onblur="updateField('${d._id}','notes',this.value)"
@@ -1162,7 +1170,7 @@ async function saveMilestones() {
 // ── 管理設定モーダル ─────────────────────────────────────────────────
 function openStatusMgr() {
   currentMgrTab = "status";
-  ["status","rp","debut"].forEach(t =>
+  ["status","rp","debut","after"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === "status")
   );
   renderMgrContent();
@@ -1171,7 +1179,7 @@ function openStatusMgr() {
 
 function switchMgrTab(tab) {
   currentMgrTab = tab;
-  ["status","rp","debut"].forEach(t =>
+  ["status","rp","debut","after"].forEach(t =>
     document.getElementById(`mgr-tab-${t}`).classList.toggle("active", t === tab)
   );
   renderMgrContent();
@@ -1232,6 +1240,7 @@ function renderMgrContent() {
     const tabMap = {
       rp:     { label: "ロープレテスト",             key: "trainingRoleplay" },
       debut:  { label: "稼働判断",                   key: "debutStatus" },
+      after:  { label: "デビュー後",                 key: "afterDebut" },
     };
     const { key } = tabMap[currentMgrTab];
     const opts = FIELD_OPTS[key] || [];
