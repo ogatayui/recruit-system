@@ -889,9 +889,7 @@ function renderTrainingFlow(docs) {
   head.innerHTML = `<tr>
     ${sortThTr('名前', 'name')}
     ${sortThTr('進行状況', 'status')}
-    <th><span onclick="openOralTest()" style="cursor:pointer;color:#0969da">オンライン研修・口頭テスト</span><span class="sort-btn${trSortCol==='trainingTest'?' active':''}" onclick="setTrSort('trainingTest')">${trSortCol==='trainingTest'?(trSortDir==='asc'?'▲':'▼'):'⇅'}</span></th>
     <th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span><span class="sort-btn${trSortCol==='trainingRoleplay'?' active':''}" onclick="setTrSort('trainingRoleplay')">${trSortCol==='trainingRoleplay'?(trSortDir==='asc'?'▲':'▼'):'⇅'}</span></th>
-    <th>メモ</th>
     <th></th>
   </tr>`;
   pipeline.forEach(d => {
@@ -899,14 +897,10 @@ function renderTrainingFlow(docs) {
     tr.innerHTML = `
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
       <td>${makeBadgeSel(d._id, "status",          d.status, 'training')}</td>
-      <td>${makeBadgeSel(d._id, "trainingTest",     d.trainingTest)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
-      <td><input class="ni" type="text" value="${esc(d.notes||"")}" placeholder="メモ..."
-                 onblur="updateField('${d._id}','notes',this.value)"
-                 onkeydown="if(event.key==='Enter')this.blur()"></td>
       <td style="white-space:nowrap;display:flex;gap:4px">
         <button class="act-btn act-btn-dropout" onclick="setDropout('${d._id}')">離脱</button>
-        <button class="act-btn act-btn-debut"   onclick="setDebuted('${d._id}')">デビュー</button>
+        <button class="act-btn act-btn-debut"   onclick="setDebuted('${d._id}')">試用期間へ</button>
       </td>`;
     body.appendChild(tr);
   });
@@ -1575,7 +1569,7 @@ async function setDropout(docId) {
   showTab('dropout');
 }
 async function setDebuted(docId) {
-  if (!confirm("デビュー済みにしますか？")) return;
+  if (!confirm("試用期間へ進めますか？")) return;
   await updateField(docId, "status", "debuted");
 }
 async function setRejected(docId) {
