@@ -191,7 +191,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 
 <div class="tabs">
   <button class="tab-btn"        id="tb-hire"    onclick="showTab('hire')" style="display:none">採用管理<span id="sc-badge"></span></button>
-  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">研修管理</button>
+  <button class="tab-btn"        id="tb-train"   onclick="showTab('train')">研修状況</button>
   <button class="tab-btn"        id="tb-trial"   onclick="showTab('trial')">試用期間</button>
   <button class="tab-btn"        id="tb-dbt"     onclick="showTab('dbt')">デビュー（本稼働中）<span id="dbt-badge"></span></button>
   <button class="tab-btn"        id="tb-out"     onclick="showTab('out')">離脱・見送り</button>
@@ -295,7 +295,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
       <input id="add-screeningAt" type="date" style="border:1px solid #d0d7de;border-radius:5px;padding:4px 8px;font-size:12px;width:100%;box-sizing:border-box">
     </div>
     <div class="mf" style="flex-direction:column;gap:8px;align-items:stretch">
-      <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修管理へ）</button>
+      <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修状況へ）</button>
       <button class="btn btn-x" onclick="document.getElementById('add-modal').classList.remove('show')" style="text-align:center">キャンセル</button>
     </div>
   </div>
@@ -382,7 +382,7 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
     <h2>⚙ ステータス管理</h2>
     <div class="mgr-tabs">
       <button class="mgr-tab active" id="mgr-tab-status" onclick="switchMgrTab('status')">進行状況</button>
-      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修管理）</button>
+      <button class="mgr-tab" id="mgr-tab-rp"      onclick="switchMgrTab('rp')">ロープレテスト（研修状況）</button>
       <button class="mgr-tab" id="mgr-tab-debut"   onclick="switchMgrTab('debut')">稼働判断（試用期間）</button>
     </div>
     <div id="mgr-content"></div>
@@ -1190,7 +1190,7 @@ function renderMgrContent() {
           <input type="checkbox" ${tabs.includes('recruit')?'checked':''} onchange="toggleStatusTab(${i},'recruit',this.checked)"> 採用管理
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
-          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修管理
+          <input type="checkbox" ${tabs.includes('training')?'checked':''} onchange="toggleStatusTab(${i},'training',this.checked)"> 研修状況
         </label>
         <label style="font-size:10px;white-space:nowrap;cursor:pointer">
           <input type="checkbox" ${tabs.includes('trial')?'checked':''} onchange="toggleStatusTab(${i},'trial',this.checked)"> 試用期間
@@ -1536,7 +1536,7 @@ function openRestoreDD(e, docId) {
   e.stopPropagation();
   const gdd = document.getElementById("gdd");
   gdd.innerHTML = `
-    <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','train')">研修管理へ</div>`;
+    <div class="gdd-item" style="font-size:11px" onclick="restoreTo(event,'${docId}','train')">研修状況へ</div>`;
   positionGDD(e.currentTarget.getBoundingClientRect());
 }
 
@@ -1644,7 +1644,7 @@ async function setDebuted(docId) {
 }
 // 研修期間に戻る：試用期間に入る前の進行状況に戻す（なければ研修管理のいちばん後ろの進行状況）
 async function backToTraining(docId) {
-  if (!confirm("研修期間に戻しますか？（研修管理に移ります）")) return;
+  if (!confirm("研修期間に戻しますか？（研修状況に移ります）")) return;
   const doc = allDocs.find(d => d._id === docId);
   const trainList = STATUS_LIST.filter(s => (s.tabs || []).includes("training"));
   let back = doc && doc.statusBeforeTrial;
