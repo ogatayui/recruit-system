@@ -235,8 +235,8 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
 </div>
 
 <div class="dashboard">
-  <div class="sc"><div class="l">母集団</div><div class="n" id="st-total">-</div></div>
-  <div class="sc g"><div class="l">契約数</div><div class="n" id="st-contract">-</div></div>
+  <div class="sc"><div class="l" id="st-total-l">今月の母集団</div><div class="n" id="st-total">-</div></div>
+  <div class="sc g"><div class="l" id="st-contract-l">今月の契約数</div><div class="n" id="st-contract">-</div></div>
   <div class="sc o"><div class="l">研修中</div><div class="n" id="st-training">-</div></div>
   <div class="sc p"><div class="l">試用期間中</div><div class="n" id="st-trial">-</div></div>
   <div class="sc r"><div class="l">デビュー済（本稼働開始）</div><div class="n" id="st-debut">-</div></div>
@@ -694,6 +694,12 @@ function renderDashboard(docs) {
   // 研修中・試用期間は「今その段階にいる人数」（全体／月別で変わらない）
   const training = docs.filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && !isTrialStatus(d.status) && d.status !== "dropout").length;
   const trial    = docs.filter(d => isTrialStatus(d.status)).length;
+  // 見出し：今月なら「今月の」、ほかの月なら「◯月の」、全体なら「（全体）」
+  const nowYm = new Date().toISOString().slice(0, 7);
+  const prefix = dashMode === "all" ? "" : (selectedMonth === nowYm ? "今月の" : `${Number(String(selectedMonth).slice(5, 7))}月の`);
+  const suffix = dashMode === "all" ? "（全体）" : "";
+  document.getElementById("st-total-l").textContent    = `${prefix}母集団${suffix}`;
+  document.getElementById("st-contract-l").textContent = `${prefix}契約数${suffix}`;
   document.getElementById("st-total").textContent     = total;
   document.getElementById("st-contract").textContent  = contract;
   document.getElementById("st-training").textContent  = training;
