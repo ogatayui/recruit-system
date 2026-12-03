@@ -695,7 +695,8 @@ function renderDashboard(docs) {
   const training = docs.filter(d => d.hiredCheck && d.status !== "screened" && d.status !== "rejected" && d.status !== "debuted" && !isTrialStatus(d.status) && d.status !== "dropout").length;
   const trial    = docs.filter(d => isTrialStatus(d.status)).length;
   // 見出し：今月なら「今月の」、ほかの月なら「◯月の」、全体なら「（全体）」
-  const nowYm = new Date().toISOString().slice(0, 7);
+  const now = new Date();
+  const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`; // 日本時間の今月
   const prefix = dashMode === "all" ? "" : (selectedMonth === nowYm ? "今月の" : `${Number(String(selectedMonth).slice(5, 7))}月の`);
   const suffix = dashMode === "all" ? "（全体）" : "";
   document.getElementById("st-total-l").textContent    = `${prefix}母集団${suffix}`;
