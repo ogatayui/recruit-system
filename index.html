@@ -350,6 +350,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
     </div>
     <div class="mf" style="flex-direction:column;gap:8px;align-items:stretch">
       <button class="btn btn-g" onclick="addCandidateTraining()" style="text-align:center">追加する（研修生へ）</button>
+      <button class="btn" onclick="addCandidateRejected()" style="text-align:center;background:#f6f8fa;color:#8c959f;border:1px solid #d0d7de">見送り（離脱・見送りへ）</button>
       <button class="btn btn-x" onclick="document.getElementById('add-modal').classList.remove('show')" style="text-align:center">キャンセル</button>
     </div>
   </div>
@@ -2190,6 +2191,16 @@ async function addCandidateTraining() {
   document.getElementById("add-modal").classList.remove("show");
   await loadData();
   showTab("train");
+}
+
+// 見送り：離脱・見送りタブへ。応募日（screeningAt）があるので母集団には数える（12/4 小野さん）
+async function addCandidateRejected() {
+  const base = getAddFormData();
+  if (!base.name) { alert("表示名を入力してください"); return; }
+  await db.collection(COL).add({ ...base, status: "rejected", passedScreening: false, rejectedAt: new Date().toISOString() });
+  document.getElementById("add-modal").classList.remove("show");
+  await loadData();
+  showTab("out");
 }
 
 async function addCandidateScreening() {
