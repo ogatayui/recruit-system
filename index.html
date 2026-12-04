@@ -690,6 +690,25 @@ function buildMonthSel() {
   sel.innerHTML = sorted.map(m => `<option value="${m}"${m===selectedMonth?" selected":""}>${m}</option>`).join("");
 }
 
+// 進行状況が「チャットワーク追加申請済」か（名前で見る）
+function isCwRequested(value) {
+  const s = STATUS_LIST.find(x => x.value === value);
+  return !!s && String(s.label).replace(/\s/g, "") === "チャットワーク追加申請済";
+}
+// チャットワーク追加申請済になった日の小さい表示（12/4 小野さん：いつブロックするか一目で分かるように）。
+// 日付が無い前からの人は、研修生に追加した日（hiredAt）で代わりに出す
+function cwRequestedNote(d) {
+  if (!isCwRequested(d.status)) return "";
+  const v = String(d.cwRequestedAt || d.hiredAt || "").substring(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
+  const [y, m, dd] = v.split("-").map(Number);
+  const start = new Date(y, m - 1, dd);
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const days = Math.round((now - start) / 86400000);
+  const color = days >= 3 ? "#cf222e" : "#8c959f";
+  return `<div style="font-size:10px;color:${color};margin-top:2px;white-space:nowrap">${m}/${dd} 申請（${days}日経過）</div>`;
+}
+
 // 進行状況が「ContractS済」か（ステータス管理で作った custom の値なので、名前で見る）
 function isContractSDone(value) {
   const s = STATUS_LIST.find(x => x.value === value);
@@ -1029,7 +1048,7 @@ function renderTrainingFlow(docs) {
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
-      <td>${makeBadgeSel(d._id, "status",          d.status, 'training')}</td>
+      <td>${makeBadgeSel(d._id, "status",          d.status, 'training')}${cwRequestedNote(d)}</td>
       <td>${makeBadgeSel(d._id, "onlineTraining",   d.onlineTraining)}</td>
       <td>${makeBadgeSel(d._id, "machiponPractice", d.machiponPractice)}</td>
       <td>${makeBadgeSel(d._id, "trainingRoleplay", d.trainingRoleplay)}</td>
@@ -1194,6 +1213,7 @@ function openMilestoneModal(docId) {
     { key: "interviewAt",     label: "面談日" },
     { key: "hiredAt",         label: "採用日" },
     { key: "contractSDoneAt", label: "ContractS済の日（契約数）" },
+    { key: "cwRequestedAt",   label: "チャットワーク追加申請済の日" },
     { key: "trainingStartAt", label: "座学突破日" },
     { key: "debutAt",         label: "デビュー日" },
   ];
@@ -1237,7 +1257,7 @@ async function saveMilestones() {
     : routeSel;
 
   const firestoreUpdates = { ...base };
-  ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
+  ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt","cwRequestedAt"].forEach(k => {
     const v = document.getElementById("ms-" + k).value;
     firestoreUpdates[k] = v || firebase.firestore.FieldValue.delete();
   });
@@ -1247,7 +1267,7 @@ async function saveMilestones() {
     const doc = allDocs.find(d => d._id === milestoneDocId);
     if (doc) {
       Object.assign(doc, base);
-      ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt"].forEach(k => {
+      ["screeningAt","interviewAt","hiredAt","trainingStartAt","debutAt","contractSDoneAt","cwRequestedAt"].forEach(k => {
         const v = document.getElementById("ms-" + k).value;
         if (v) doc[k] = v; else delete doc[k];
       });
@@ -1645,6 +1665,7 @@ async function restoreTo(e, docId, dest) {
   document.getElementById("gdd").style.display = "none";
   const updates = { status: dest === 'train' ? firstTrainingStatus() : "interview_pending", passedScreening: true };
   if (dest === 'train') updates.hiredCheck = true;
+  if (dest === 'train' && isCwRequested(updates.status)) updates.cwRequestedAt = today();
   await db.collection(COL).doc(docId).update(updates);
   const doc = allDocs.find(d => d._id === docId);
   if (doc) Object.assign(doc, updates);
@@ -1714,6 +1735,8 @@ async function updateField(docId, field, value) {
     // 契約数＝進行状況が「ContractS済」になった日（2026-12-03 小野さん）。最初に ContractS済 になった日だけ残す
     if (isContractSDone(value) && doc && !doc.contractSDoneAt)
       updates.contractSDoneAt = today();
+    // チャットワーク追加申請済にした日（入れ直したらその日に更新）
+    if (isCwRequested(value)) updates.cwRequestedAt = today();
   }
 
   if (field === "trainingTest" && value === "合格" && doc && !doc.trainingStartAt) {
@@ -2187,7 +2210,7 @@ function firstTrainingStatus() {
 async function addCandidateTraining() {
   const base = getAddFormData();
   if (!base.name) { alert("表示名を入力してください"); return; }
-  await db.collection(COL).add({ ...base, status: firstTrainingStatus(), passedScreening: true, hiredCheck: true, hiredAt: today() });
+  await db.collection(COL).add({ ...base, status: firstTrainingStatus(), passedScreening: true, hiredCheck: true, hiredAt: today(), ...(isCwRequested(firstTrainingStatus()) ? { cwRequestedAt: today() } : {}) });
   document.getElementById("add-modal").classList.remove("show");
   await loadData();
   showTab("train");
