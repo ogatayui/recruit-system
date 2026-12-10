@@ -579,7 +579,8 @@ function getTrainingColor(val) {
   return { bg: "#f1f1f1", color: "#8c959f" };
 }
 function getMonth(v) { return v ? String(v).substring(0, 7) : ""; }
-function today() { return new Date().toISOString().slice(0, 10); }
+// 日本時間（端末の日付）で今日。toISOString は UTC なので朝9時前は前日になっていた（12/11 修正）
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 
 // ── データ読み込み ────────────────────────────────────────────────────
 async function loadData() {
