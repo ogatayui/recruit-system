@@ -1812,8 +1812,13 @@ if (IN_GENTEN) {
 //   ゲンテンの研修生管理タブが、1人ごとのロープレの進み具合（genten-roleplay）を渡してくる。
 //   最後の難易度まで合格 → 「AIロープレ合格」／1回でもやって途中 → 「AIロープレ途中」。研修状況・試用期間の人だけ。
 //   ★手動の変更は残す：自動で付けた値を roleplayAuto に覚えておき、進み具合が変わった（途中→合格など）ときだけ書き換える。
+//   2026-12-16 小野さん：マチポン練習（合格／練習中・machiponAuto）とオンライン研修（見終わった→実施済み・onlineAuto）も同じ形で自動に。
+//   ロープレは今の場面カード（スタンプが全部そろう or 社員判断で合格）でも合格に。
 const RP_PASSED = "AIロープレ合格";
 const RP_DOING  = "AIロープレ途中";
+const MP_PASSED = "合格";
+const MP_DOING  = "練習中";
+const OT_DONE   = "実施済み";
 
 function roleplayMemberFor(name, members) {
   const n = String(name || "").replace(/[\s　]/g, "");
@@ -1826,15 +1831,30 @@ function roleplayMemberFor(name, members) {
 }
 
 async function applyRoleplayProgress(members) {
-  const targets = allDocs.filter(d => ["training", "trial"].includes(statusToTab(d.status)));
+  // ★研修生タブ（renderTrainingFlow と同じ絞り方）＋試用期間中の人。statusToTab は研修生の進行状況（custom_…）を "hire" と返すので使わない（2026-12-16）
+  const inTraining = d => d.hiredCheck && !["screened", "rejected", "debuted", "dropout"].includes(d.status) && !isTrialStatus(d.status);
+  const targets = allDocs.filter(d => inTraining(d) || isTrialStatus(d.status));
   let changed = false;
   for (const d of targets) {
     const m = roleplayMemberFor(d.name, members);
-    if (!m || !m.total) continue;
-    const auto = m.all_passed ? RP_PASSED : RP_DOING;
-    if (d.roleplayAuto === auto) continue;          // 前回と同じ判定なら、手で変えた値をそのまま残す
-    const update = { roleplayAuto: auto };
-    if (d.trainingRoleplay !== auto) update.trainingRoleplay = auto;
+    if (!m) continue;
+    const update = {};
+    // ★項目ごとに「自動の判定」を覚えておき、判定が変わったときだけ書き換える（手で変えた値は残す）
+    //   ★すでに合格（top）になっている人を、自動で「途中」へ下げることはしない
+    const put = (field, autoField, auto, top) => {
+      if (!auto || d[autoField] === auto) return;
+      update[autoField] = auto;
+      if (d[field] !== auto && !(d[field] === top && auto !== top)) update[field] = auto;
+    };
+    // ロープレ：昔の難易度式（all_passed/total）か、今の場面カード（cards：true 合格／false 途中）
+    const rpPassed = m.all_passed || m.cards === true;
+    const rpDoing  = (m.total > 0) || m.cards === false;
+    put("trainingRoleplay", "roleplayAuto", rpPassed ? RP_PASSED : (rpDoing ? RP_DOING : null), RP_PASSED);
+    // マチポン練習（2026-12-16 小野さん）：true 合格／false 練習中
+    put("machiponPractice", "machiponAuto", m.machipon === true ? MP_PASSED : (m.machipon === false ? MP_DOING : null), MP_PASSED);
+    // オンライン研修（2026-12-16 小野さん）：本人が「見終わった」を付けたら実施済み
+    put("onlineTraining", "onlineAuto", m.online_watched ? OT_DONE : null, OT_DONE);
+    if (!Object.keys(update).length) continue;
     await db.collection(COL).doc(d._id).update(update);
     Object.assign(d, update);
     changed = true;
