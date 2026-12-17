@@ -118,6 +118,12 @@ body { background: #f6f8fa; color: #24292f; font-family: -apple-system, 'Helveti
 .act-btn-dropout { color: #8c959f; border-color: #d0d7de; }
 .act-btn-dropout:hover { background: #fff1e0; color: #953800; border-color: #953800; }
 .act-btn-debut  { color: #8c959f; border-color: #d0d7de; }
+/* 成績の列（試用期間中・デビュー）：目立つようにピンクの札で出す（2026-12-17 小野さん） */
+.pt th.sales-th { color: var(--pink-d) !important; font-weight: 700; }
+.sales-th-sub { font-weight: 400; color: var(--pink); margin-left: 2px; }
+.sales-pill { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--pink-s); border: 1px solid var(--pink); white-space: nowrap; }
+.sales-pill b { font-size: 14px; font-weight: 800; color: var(--pink-d); }
+.sales-pill span { font-size: 11px; color: var(--pink-d); }
 .act-btn-debut:hover  { background: #dafbe1; color: #1a7f37; border-color: #1a7f37; }
 .act-btn-back   { color: #8c959f; border-color: #d0d7de; }
 .act-btn-back:hover   { background: #ddf4ff; color: #0550ae; border-color: #0550ae; }
@@ -285,7 +291,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
   <!-- 試用期間 -->
   <div id="tab-trial" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th>稼働判断</th><th>試用期間中の開始日</th><th>成績<span id="trial-sales-month" style="font-weight:400;color:#8c959f"></span></th><th></th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th>稼働判断</th><th>試用期間中の開始日</th><th class="sales-th">成績<span id="trial-sales-month" class="sales-th-sub"></span></th><th></th></tr></thead>
       <tbody id="trial-body"></tbody>
     </table></div>
     <div class="empty" id="trial-empty" style="display:none">試用期間中の方はいません</div>
@@ -319,7 +325,7 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
   <!-- デビュー済み -->
   <div id="tab-dbt" style="display:none">
     <div class="tw"><table class="pt">
-      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th>デビュー後成績<span id="dbt-sales-month" style="font-weight:400;color:#8c959f"></span></th><th>デビュー日</th><th></th></tr></thead>
+      <thead><tr><th>名前</th><th>進行状況</th><th><span onclick="openRoleplayTest()" style="cursor:pointer;color:#0969da">ロープレテスト</span></th><th>稼働判断</th><th class="sales-th">成績<span id="dbt-sales-month" class="sales-th-sub"></span></th><th>デビュー日</th><th></th></tr></thead>
       <tbody id="dbt-body"></tbody>
     </table></div>
     <div class="empty" id="dbt-empty" style="display:none">デビュー済みの方はいません</div>
@@ -1893,7 +1899,7 @@ function salesCell(name) {
   const s = salesFor(name);
   if (!s) return `<span style="font-size:11px;color:#8c959f">-</span>`;
   const rate = s.reservation_rate == null ? "-" : `${Math.round(s.reservation_rate * 100)}%`;
-  return `<span style="font-size:12px;font-weight:600">${rate}</span> <span style="font-size:11px;color:#57606a">${s.reservation_count}/${s.valid_cv_count}</span>`;
+  return `<span class="sales-pill"><b>${rate}</b><span>${s.reservation_count}/${s.valid_cv_count}</span></span>`;
 }
 
 async function setTrial(docId) {
