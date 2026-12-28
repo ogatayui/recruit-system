@@ -214,6 +214,32 @@ body { background: var(--bg); color: var(--text); font-family: "Hiragino Maru Go
 .out-h { color: var(--text); }
 [style*="color:#0969da"] { color: var(--pink-d) !important; }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: #e6d6c8; border-radius: 999px; border: 2px solid var(--bg); }
+/* 研修生のイメージ（名前の右のふんわり吹き出し） */
+.nm-wrap { display: flex; align-items: center; gap: 4px; }
+.nm-wrap .nm { cursor: pointer; white-space: nowrap; }
+.puff { position: relative; display: inline-block; margin-left: 20px; padding: 5px 13px; max-width: 190px; cursor: pointer;
+  font-size: 11px; line-height: 1.45; font-weight: 500; color: #b5849a; white-space: normal; overflow-wrap: anywhere;
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fff3f8 55%, #fde4ee 100%);
+  border-radius: 22px 26px 24px 28px / 20px 24px 22px 26px;
+  box-shadow: 0 0 0 3px rgba(255,240,246,0.75), 0 3px 12px rgba(217,122,152,0.28);
+  animation: puff-float 3.6s ease-in-out infinite; }
+.puff::before, .puff::after { content: ""; position: absolute; border-radius: 50%; background: #fdeaf2; box-shadow: 0 1px 4px rgba(217,122,152,0.3); }
+.puff::before { width: 8px; height: 8px; left: -11px; bottom: 3px; }
+.puff::after { width: 4px; height: 4px; left: -18px; bottom: 0; }
+.puff:hover { box-shadow: 0 0 0 3px #fff0f6, 0 4px 16px rgba(217,122,152,0.45); }
+.puff-empty { margin-left: 6px; font-size: 14px; opacity: 0.3; cursor: pointer; transition: opacity 0.2s; }
+.puff-empty:hover { opacity: 1; }
+@keyframes puff-float { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.015); } }
+@media (prefers-reduced-motion: reduce) { .puff { animation: none; } }
+#puff-ed { display: none; position: fixed; z-index: 9999; width: 250px; padding: 14px; background: #fffafc; border-radius: 22px; box-shadow: 0 6px 28px rgba(217,122,152,0.35); }
+#puff-ed .pe-t { font-size: 12px; font-weight: 600; color: #c25e80; margin-bottom: 8px; }
+#puff-ed textarea { width: 100%; box-sizing: border-box; height: 58px; resize: none; padding: 8px 10px; font: inherit; font-size: 12px; color: #4b3f38; border: 1px solid #f3d3df; border-radius: 14px; outline: none; background: #fff; }
+#puff-ed textarea:focus { border-color: #d97a98; }
+#puff-ed .pe-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 10px; }
+#puff-ed .pe-chips button { font-size: 11px; padding: 3px 9px; border: none; border-radius: 12px; background: #fbe8ee; color: #a04a68; cursor: pointer; }
+#puff-ed .pe-b { display: flex; justify-content: flex-end; gap: 6px; }
+#puff-ed .pe-b button { font-size: 12px; padding: 5px 14px; border-radius: 14px; border: 1px solid #f3d3df; background: #fff; color: #9a887b; cursor: pointer; }
+#puff-ed .pe-b .ok { background: #d97a98; border-color: #d97a98; color: #fff; }
 </style>
 </head>
 <body>
@@ -1022,6 +1048,60 @@ function renderRecruitFlow(docs) {
   }
 }
 
+// ── 研修生のイメージ（名前の右のふんわり吹き出し・項目 traineeImage） ──────────
+// 入力欄は表の外に置く（ほかの人の変更で表が描き直されても、書きかけが消えないように）
+const PUFF_CHIPS = ["辞めそう", "やる気あり", "返信が早い", "返信が遅い", "真面目", "期待できそう"];
+let puffDocId = null;
+function puffHtml(d) {
+  const t = String(d.traineeImage || "").trim();
+  return t
+    ? `<span class="puff" onclick="openPuff(event,'${d._id}')" title="押すと書き直せます">${esc(t)}</span>`
+    : `<span class="puff-empty" onclick="openPuff(event,'${d._id}')" title="イメージを書く">💭</span>`;
+}
+function openPuff(e, docId) {
+  e.stopPropagation();
+  const d = allDocs.find(x => x._id === docId);
+  if (!d) return;
+  puffDocId = docId;
+  let ed = document.getElementById("puff-ed");
+  if (!ed) {
+    ed = document.createElement("div");
+    ed.id = "puff-ed";
+    ed.innerHTML = `<div class="pe-t"></div><textarea maxlength="60" placeholder="例：辞めそう、真面目…"></textarea>
+      <div class="pe-chips">${PUFF_CHIPS.map(c => `<button type="button">${c}</button>`).join("")}</div>
+      <div class="pe-b"><button type="button" onclick="closePuff()">やめる</button><button type="button" class="ok" onclick="savePuff()">保存</button></div>`;
+    ed.addEventListener("click", ev => ev.stopPropagation());
+    ed.querySelector(".pe-chips").addEventListener("click", ev => {
+      if (ev.target.tagName !== "BUTTON") return;
+      const ta = ed.querySelector("textarea");
+      const v = ta.value.trim();
+      ta.value = (v ? v + "・" : "") + ev.target.textContent;
+      ta.focus();
+    });
+    document.body.appendChild(ed);
+  }
+  ed.querySelector(".pe-t").textContent = "💭 " + (d.name || "不明") + " さんのイメージ";
+  const ta = ed.querySelector("textarea");
+  ta.value = d.traineeImage || "";
+  const r = e.currentTarget.getBoundingClientRect();
+  ed.style.display = "block";
+  ed.style.left = Math.max(8, Math.min(r.left, window.innerWidth - ed.offsetWidth - 8)) + "px";
+  ed.style.top = Math.max(8, Math.min(r.bottom + 8, window.innerHeight - ed.offsetHeight - 8)) + "px";
+  ta.focus();
+}
+function closePuff() {
+  const ed = document.getElementById("puff-ed");
+  if (ed) ed.style.display = "none";
+  puffDocId = null;
+}
+async function savePuff() {
+  if (!puffDocId) return;
+  const v = document.querySelector("#puff-ed textarea").value.replace(/\s+/g, " ").trim();
+  try { await updateField(puffDocId, "traineeImage", v); closePuff(); }
+  catch (err) { alert("保存できませんでした：" + err.message); }
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePuff(); });
+
 function renderTrainingFlow(docs) {
   document.getElementById("ld-tr").style.display = "none";
   const pipeline = docs
@@ -1054,7 +1134,7 @@ function renderTrainingFlow(docs) {
   pipeline.forEach(d => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td class="nc" onclick="openMilestoneModal('${d._id}')" style="cursor:pointer;color:#0969da">${esc(d.name||"不明")}</td>
+      <td class="nc" style="color:#0969da"><div class="nm-wrap"><span class="nm" onclick="openMilestoneModal('${d._id}')">${esc(d.name||"不明")}</span>${puffHtml(d)}</div></td>
       <td>${makeBadgeSel(d._id, "status",          d.status, 'training')}${cwRequestedNote(d)}</td>
       <td>${makeBadgeSel(d._id, "onlineTraining",   d.onlineTraining)}</td>
       <td>${makeBadgeSel(d._id, "machiponPractice", d.machiponPractice)}</td>
